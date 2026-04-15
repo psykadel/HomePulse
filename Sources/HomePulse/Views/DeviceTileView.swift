@@ -23,6 +23,11 @@ struct DeviceTileView: View {
                     .strokeBorder(borderColor, lineWidth: isHovered ? 1.4 : 1)
                     .shadow(color: statusColor.opacity(pulseActive ? 0.18 : 0.08), radius: pulseActive ? 8 : 3)
 
+                if hasAnySessionIssues {
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .strokeBorder(issueOutlineColor, lineWidth: isHovered ? 2.8 : 2.2)
+                }
+
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top) {
                         Circle()
@@ -122,6 +127,14 @@ struct DeviceTileView: View {
 
     private var borderColor: Color {
         statusColor.opacity(isHovered ? 0.72 : 0.36)
+    }
+
+    private var hasAnySessionIssues: Bool {
+        state.totalPings > 0 && state.successPercentage < 1
+    }
+
+    private var issueOutlineColor: Color {
+        Color(red: 0.98, green: 0.79, blue: 0.28).opacity(isHovered ? 0.98 : 0.9)
     }
 
     @ViewBuilder
