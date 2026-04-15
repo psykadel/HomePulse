@@ -14,12 +14,47 @@ INFO_PLIST="$APP_CONTENTS/Info.plist"
 DMG_PATH="$ARTIFACTS_DIR/$APP_NAME.dmg"
 DMG_STAGE="$ARTIFACTS_DIR/dmg-root"
 APP_ICON_SOURCE="$ROOT_DIR/AppIcon.icns"
+SYSTEM_APPLICATIONS_DIR="/Applications"
+INSTALLED_APP_BUNDLE="$SYSTEM_APPLICATIONS_DIR/$APP_NAME.app"
 
 artifact_url() {
   local target="$1"
   local dir
   dir="$(cd "$(dirname "$target")" && pwd -P)"
   printf 'file://%s/%s\n' "$dir" "$(basename "$target")"
+}
+
+install_to_applications() {
+  echo
+  printf 'Copy %s to %s and replace the existing app? [y/N] ' "$APP_NAME.app" "$SYSTEM_APPLICATIONS_DIR"
+
+  local reply
+  read -r reply
+
+  case "$reply" in
+    [Yy]|[Yy][Ee][Ss])
+      mkdir -p "$SYSTEM_APPLICATIONS_DIR"
+      rm -rf "$INSTALLED_APP_BUNDLE"
+      /usr/bin/ditto "$APP_BUNDLE" "$INSTALLED_APP_BUNDLE"
+      echo "Installed app bundle:"
+      artifact_url "$INSTALLED_APP_BUNDLE"
+      echo
+      printf 'Run the installed app now? [y/N] '
+      read -r reply
+
+      case "$reply" in
+        [Yy]|[Yy][Ee][Ss])
+          /usr/bin/open -n "$INSTALLED_APP_BUNDLE"
+          ;;
+        *)
+          echo "Skipped launching $INSTALLED_APP_BUNDLE."
+          ;;
+      esac
+      ;;
+    *)
+      echo "Skipped copying to $SYSTEM_APPLICATIONS_DIR."
+      ;;
+  esac
 }
 
 echo "Preparing Artifacts directory..."
@@ -86,3 +121,10 @@ echo
 echo "Artifacts created:"
 artifact_url "$APP_BUNDLE"
 artifact_url "$DMG_PATH"
+
+if [[ -t 0 ]]; then
+  install_to_applications
+else
+  echo
+  echo "Skipping install prompt because the script is not running interactively."
+fi
